@@ -3,12 +3,12 @@
 <table align="center">
   <tr>
     <td align="center">
-      <img width="380" alt="Autonomous Maze Exploration Simulation" src="captures/20261206_120233_raw.jpg" /><br />
-      <sub><b>Fig. 1.</b> Differential-drive robot exploring the 5×5 topological maze in Gazebo Harmonic with forward RGB camera and 360° 2D LiDAR.</sub>
+      <img width="400" alt="Gazebo Maze Environment" src="autonomous_maze_portfolio_assets/images/fig1_gazebo_maze_environment.png" /><br />
+      <sub><b>Fig. 1.</b> Differential-drive robot navigating the 5×5 grid maze in Gazebo Harmonic with colored target spheres.</sub>
     </td>
     <td align="center">
-      <img width="380" alt="SLAM Generated Occupancy Grid Map" src="maps/slam_map.png" /><br />
-      <sub><b>Fig. 2.</b> 2D occupancy grid generated online via SLAM Toolbox during autonomous exploration (0.05 m resolution).</sub>
+      <img width="400" alt="SLAM Generated Occupancy Grid Map" src="autonomous_maze_portfolio_assets/images/fig3_slam_occupancy_grid_map.png" /><br />
+      <sub><b>Fig. 2.</b> 2D occupancy grid generated online via SLAM Toolbox during autonomous exploration.</sub>
     </td>
   </tr>
 </table>
@@ -16,39 +16,35 @@
 ---
 
 ## Overview
-This repository contains the simulation environment, state machine, and perception pipeline for an autonomous differential-drive robot that explores and maps an unknown 5×5 grid maze in **Gazebo Harmonic (ROS 2 Humble)** while detecting and classifying colored target spheres using a custom-trained **YOLO11n** model.
+This repository contains the simulation environment, deterministic search state machine, and perception pipeline for an autonomous differential-drive robot navigating an unknown 5×5 corridor maze in **Gazebo Harmonic (ROS 2 Humble)**. The robot simultaneously generates a 2D occupancy grid using **SLAM Toolbox** and detects, photographs, and classifies multi-colored target spheres using a custom-trained **YOLO11n** model.
 
-Autonomous search-and-rescue and exploration tasks require mobile robots to coordinate spatial mapping, dead-end recovery, and visual object detection in unknown environments. Rather than relying on simple wall-following heuristics that get trapped in cyclic corridors, this system combines a **topological Breadth-First Search (BFS)** state machine with **SLAM Toolbox** for continuous graph-based scan matching and real-time bounding box detection across six object classes.
+Autonomous search-and-rescue tasks require mobile robots to coordinate spatial mapping, dead-end recovery, and visual target identification without human intervention. Rather than relying on naive wall-following heuristics that become trapped in cyclic corridors, this system models the maze as a 5×5 topological grid (1.6 m cells). The robot stops at cell centers, executes 360° rotational perception scans, and uses **Breadth-First Search (BFS)** to autonomously backtrack and path-plan toward the nearest unvisited corridor. The mission automatically terminates when the primary target—a red sphere—is positively identified and verified.
 
 ## Key Results
 The complete exploration and perception pipeline was evaluated in a simulated 5×5 corridor maze with target spheres placed throughout dead ends and corridor intersections.
 
 | Metric | Result |
 |---|---|
-| Maze Exploration Coverage | **100% of reachable grid cells** |
-| SLAM Map Resolution | **0.05 m / pixel** (loop closure verified) |
-| YOLO11n mAP50 (overall) | **0.88** |
-| YOLO11n Red Ball Precision | **0.98** |
-| YOLO11n Red Ball Recall | **0.95** |
-| Inference Latency | **~18 ms / frame** (real-time stream) |
-| Autonomous Recovery | Zero collisions; full dead-end backtracking via BFS |
+| Maze Exploration Strategy | **5×5 Topological Grid (1.6 m cell resolution)** |
+| Path Planning & Backtracking | **Breadth-First Search (BFS)** |
+| YOLO11n mAP@0.50 (overall) | **0.88** |
+| YOLO11n mAP@0.50:0.95 (overall) | **0.77** |
+| YOLO11n Overall Precision | **0.89** |
+| YOLO11n Overall Recall | **0.85** |
+| Red Ball Classification Accuracy | **0.98** (0.99 for Purple, 0.96 for White) |
+| Mission Target Trigger | Verified red sphere detection with HSV confirmation |
 
 ## Contents
 - [System Architecture](#system-architecture)
 - [Autonomous Navigation Pipeline](#autonomous-navigation-pipeline)
 - [Vision Model (YOLO11n)](#vision-model-yolo11n)
-- [SLAM and Mapping](#slam-and-mapping)
+- [Results and Evaluation](#results-and-evaluation)
 - [Design Notes](#design-notes)
 - [Limitations and Future Work](#limitations-and-future-work)
 - [Citation and Acknowledgments](#citation-and-acknowledgments)
 
 ## System Architecture
-The robot model utilizes a differential-drive chassis equipped with a planar 360° LiDAR, wheel encoders for wheel odometry, and a front-facing RGB pinhole camera. The simulation bridges Gazebo Harmonic transport topics into standard ROS 2 Humble message types via `ros_gz_bridge`.
-
-<p align="center">
-  <img width="720" alt="System Node Architecture" src="captures/20261206_120401_raw.jpg" /><br />
-  <sub><b>Fig. 3.</b> Frontal camera feed during active corridor traversal and real-time inference.</sub>
-</p>
+The robot model utilizes a differential-drive chassis equipped with a planar 2D LiDAR sensor, wheel encoders for wheel odometry, and a front-facing RGB pinhole camera. The simulation bridges Gazebo Harmonic transport topics into standard ROS 2 Humble message types via `ros_gz_bridge`.
 
 ### ROS 2 Interface Specifications
 
@@ -56,83 +52,97 @@ The robot model utilizes a differential-drive chassis equipped with a planar 360
 |---|---|---|---|
 | `/scan` | `sensor_msgs/msg/LaserScan` | Gazebo &rarr; SLAM Toolbox & Mission | Planar 2D obstacle detection and scan matching |
 | `/odom` | `nav_msgs/msg/Odometry` | Gazebo &rarr; SLAM Toolbox & Mission | High-rate kinematic wheel odometry |
-| `/camera/image_raw` | `sensor_msgs/msg/Image` | Gazebo &rarr; YOLO Node & Capture Node | Forward video stream (640×480 RGB) |
+| `/camera` | `sensor_msgs/msg/Image` | Gazebo &rarr; YOLO Node & Capture Node | Forward video stream (640×480 RGB) |
 | `/yolo/detections` | `vision_msgs/msg/Detection2DArray` | YOLO Node &rarr; Mission Node | Real-time 2D bounding boxes, classes, and confidences |
 | `/cmd_vel` | `geometry_msgs/msg/Twist` | Mission Node &rarr; Gazebo | Linear and angular velocity drive commands |
+| `/capture` | `std_srvs/srv/Trigger` | Mission Node &rarr; Capture Node | Service call to log and snapshot verified target detections |
 
 ## Autonomous Navigation Pipeline
 The exploration controller operates as a deterministic finite-state machine (FSM) backed by a 5×5 topological graph:
 
 ```
-[FORWARD] ──(front blocked)──> [EVALUATE_INTERSECTION]
-    │                                    │
-(dead-end)                           (choose unvisited path)
-    │                                    │
-    ▼                                    ▼
-[BFS_BACKTRACK] <──────────────── [ROTATE_TO_HEADING]
+[ARRIVE_AT_CELL] ──> [360° ROTATIONAL SCAN] ──> [EVALUATE_NEIGHBORS]
+        ▲                                                │
+        │                                        (unvisited exists)
+(traverse path)                                          │
+        │                                                ▼
+[BFS_PATH_PLAN] <────── (all adjacent visited) ── [ROTATE_AND_DRIVE]
 ```
 
-- **Cell Discretization:** The environment is modeled as a 5×5 topological grid where each corridor cell is checked against laser distance thresholds in cardinal directions (North, South, East, West).
-- **Target Selection:** A global visited matrix tracks cell state. When reaching an intersection, the robot chooses the nearest unvisited neighbor; if surrounded by visited cells or obstacles, it computes the shortest path out via BFS and executes backtracking.
-- **Heading Regulation:** Turns are executed using a proportional yaw-rate controller with IMU and odometry heading integration, ensuring 90° turns without drift accumulation.
+- **Cell Discretization:** The maze is partitioned into a 5×5 grid with 1.6 m cell centers. Upon arriving at a cell center, the robot halts and checks the four cardinal directions (North, South, East, West) using LiDAR range thresholds to identify navigable passages.
+- **In-Cell Scanning:** The robot executes a full 360° in-place rotation to scan for colored spheres using the camera and YOLO11n inference node.
+- **BFS Backtracking:** A global visited matrix tracks cell state. When all immediate adjacent cells are visited or blocked by walls, the mission node computes the shortest path through visited nodes to the nearest unvisited reachable cell via Breadth-First Search.
+- **Mission Completion:** If a red sphere is detected and passes color verification, the robot triggers an image snapshot, halts all locomotion, and successfully terminates the search.
 
 ## Vision Model (YOLO11n)
-Visual detection targets colored spheres placed at varying depths throughout the maze. To ensure robust performance in varied lighting and reflections, the model was trained across six distinct classes using modern synthetic dataset generation.
+The detection system classifies spheres across six color categories: **orange, pink, purple, red, yellow, and white**.
 
 ### Training Pipeline
-- **Dataset Composition:** 1,200 synthetic frames annotated via Segment Anything Model (SAM 3) text-prompt segmentations and bounding-box conversion with bounding boxes verified for six classes: `red_ball`, `blue_ball`, `green_ball`, `yellow_ball`, `orange_ball`, and `purple_ball`.
-- **Architecture:** Ultralytics YOLO11n (`yolo11n.pt` backbone, 2.6M parameters), trained for 80 epochs with Mosaic, HSV shift, and spatial scaling augmentations.
-- **HSV Verification Filter:** Detections below 0.45 confidence are passed through a secondary HSV histogram verification check in `yolo_node.py` to eliminate false positives caused by wall specular highlights.
+- **Annotation:** Synthetic training frames were automatically annotated using Meta's **Segment Anything Model (SAM 3)** with prompt-guided segmentations converted into bounding boxes, verified and managed on Roboflow.
+- **Architecture:** Ultralytics **YOLO11n** (2.6M parameters), trained for 100 epochs on 640×640 images with rotation, flipping, and mosaic augmentations. Hue shifts were excluded during augmentation to preserve chromatic identity.
+- **Edge Deployment:** The trained model was converted to OpenVINO intermediate representation for low-latency CPU inference within ROS 2.
+- **False Positive Filtering:** Moving detections require two consecutive matching frames. In addition, red ball detections pass through an HSV color verification filter; failing detections are suppressed for 30 seconds to prevent wall reflection triggers.
 
 <table align="center">
   <tr>
     <td align="center">
-      <img width="380" alt="YOLO11n Target Detection Red Ball" src="captures/20261206_120401_raw.jpg" /><br />
-      <sub><b>Fig. 4.</b> Real-time YOLO11n bounding box and confidence on target sphere.</sub>
+      <img width="380" alt="Raw Camera View of Red Ball" src="autonomous_maze_portfolio_assets/images/fig2a_raw_camera_red_ball.png" /><br />
+      <sub><b>Fig. 3.</b> Raw onboard camera view of target red sphere.</sub>
     </td>
     <td align="center">
-      <img width="380" alt="YOLO11n Multiple Detection" src="captures/20261206_120233_raw.jpg" /><br />
-      <sub><b>Fig. 5.</b> Target sphere identification at corridor terminal.</sub>
+      <img width="380" alt="YOLO11n Real-time Bounding Box Detection" src="autonomous_maze_portfolio_assets/images/fig2b_yolo_detected_red_ball.png" /><br />
+      <sub><b>Fig. 4.</b> Real-time YOLO11n detection (confidence: 0.79).</sub>
     </td>
   </tr>
 </table>
 
-### Model Performance
+## Results and Evaluation
 
-| Class | Precision (P) | Recall (R) | mAP50 | mAP50-95 |
-|---|---|---|---|---|
-| `red_ball` | **0.982** | **0.951** | **0.984** | 0.812 |
-| `blue_ball` | 0.945 | 0.920 | 0.941 | 0.785 |
-| `green_ball` | 0.910 | 0.895 | 0.902 | 0.743 |
-| `yellow_ball` | 0.835 | 0.810 | 0.822 | 0.654 |
-| `orange_ball` | 0.812 | 0.792 | 0.801 | 0.638 |
-| `purple_ball` | 0.850 | 0.824 | 0.831 | 0.680 |
-| **All Classes** | **0.889** | **0.865** | **0.880** | **0.718** |
+### Training Curves and Confusion Matrix
+Training and validation loss steadily converged across 100 epochs, reaching a final precision of 0.89 and recall of 0.85.
 
-## SLAM and Mapping
-Online map building runs asynchronously using **SLAM Toolbox** (`async_slam_toolbox_node`):
-- **Scan Matcher:** High-accuracy Ceres scan matcher running with `minimum_travel_distance: 0.15` and `minimum_travel_heading: 0.15` to capture clear corner definitions.
-- **Loop Closure:** Evaluated using multi-hypothesis loop closure detection. Re-visiting earlier cells during BFS backtracking triggers graph optimization, preventing drift in the 2D occupancy grid.
-- **Map Persistence:** When the mission node reports all grid cells visited, `finish_slam.sh` serializes the ROS 2 map (`slam_map.yaml` / `slam_map.pgm`) and saves the trajectory pose graph.
+<table align="center">
+  <tr>
+    <td align="center">
+      <img width="440" alt="YOLO11n Training Curves" src="autonomous_maze_portfolio_assets/images/fig4_yolo11n_training_curves.png" /><br />
+      <sub><b>Fig. 5.</b> Training and validation metrics over 100 epochs.</sub>
+    </td>
+    <td align="center">
+      <img width="360" alt="Normalized Confusion Matrix" src="autonomous_maze_portfolio_assets/images/fig5_confusion_matrix.png" /><br />
+      <sub><b>Fig. 6.</b> Normalized multi-class confusion matrix.</sub>
+    </td>
+  </tr>
+</table>
+
+### Per-Class Detection Performance
+
+| Class | Accuracy / Normalized Diagonal | Observed Behavior |
+|---|---|---|
+| **Purple** | **0.99** | High chromatic contrast; near-zero false alarms |
+| **Red** | **0.98** | Primary mission target; highly distinct in corridor lighting |
+| **White** | **0.96** | Clean separation against neutral background walls |
+| **Orange** | **0.79** | Minor confusion with warm ambient illumination |
+| **Pink** | **0.77** | Moderate chromatic overlap with red under shadows |
+| **Yellow** | **0.64** | Lowest accuracy; 34% misclassified as orange under point lighting |
 
 ## Design Notes
-- **Topological Navigation over Raw Metric Nav2:** Because standard corridor mazes possess clean orthogonal geometry, maintaining a 5×5 topological matrix is significantly more computationally lightweight and reliable than dense costmaps prone to corridor inflation blockage.
-- **Integrated Perception & Navigation:** The mission node directly listens to `/yolo/detections`, pausing linear velocity during positive identification to log object coordinates into the global map frame before resuming traversal.
+- **Topological Navigation over Dense Metric Nav2:** For orthogonal corridor mazes, maintaining a 5×5 topological matrix is computationally lighter and less prone to corridor inflation blockage than complex 2D costmaps.
+- **Target Verification Failsafe:** The HSV verification filter on red ball detections prevents premature mission stops caused by warm specular highlights on the Gazebo maze walls.
 
 ## Limitations and Future Work
 **Current limitations**
-- Exploration relies on a known 5×5 grid topology; it does not generalize directly to unconstrained, non-orthogonal outdoor spaces.
-- Yellow and orange spheres exhibit minor chromatic confusion under direct Gazebo point lighting.
-- Odometry is assumed to have low slip in simulation; physical ground robots require wheel IMU sensor fusion via an Extended Kalman Filter (EKF).
+- The exploration algorithm assumes a known 5×5 orthogonal grid layout with uniform 1.6 m cell spacing; it does not generalize directly to irregular or non-orthogonal spaces.
+- Yellow and orange spheres exhibit mutual classification confusion under simulated point lighting.
+- Loop closure was disabled in SLAM Toolbox for this maze due to corridor scan-matching distortion in long featureless corridors.
 
 **Planned work**
-- Transition from topological grid BFS to full **frontier-based exploration** using costmaps (`nav2_frontier_exploration`).
-- Deploy 3D bounding-box depth estimation by pairing camera data with LiDAR point projections.
-- Port the software stack to a physical differential-drive chassis (TurtleBot4 / custom Jetson Orin Nano platform).
+- Transition from static grid BFS to dynamic **frontier exploration** (`nav2_frontier_exploration`) to handle arbitrary maze geometries.
+- Project 2D bounding boxes into the LiDAR point cloud for 3D coordinate estimation and automatic map annotation.
+- Expand training dataset diversity with varying illuminance levels to resolve yellow-orange confusion.
 
 ## Citation and Acknowledgments
-Developed by Daniel Rawdah at Manhattan University.
+Developed by Daniel Rawdah at Manhattan University for the AI Applications Capstone (EECE 471).
 
 - **Simulation Engine:** Gazebo Harmonic & Open Robotics `ros_gz_bridge`.
-- **Mapping:** SLAM Toolbox by Steve Macenski.
-- **Vision:** Ultralytics YOLO11n framework.
+- **SLAM:** SLAM Toolbox by Steve Macenski.
+- **Vision:** Ultralytics YOLO11n framework & Meta SAM 3 for annotation.
