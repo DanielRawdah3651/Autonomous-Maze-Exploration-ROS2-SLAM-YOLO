@@ -137,7 +137,7 @@ Training and validation loss steadily converged across 100 epochs, reaching a fi
 - Expand training dataset diversity with varying illuminance levels to resolve yellow-orange confusion.
 
 ## Citation and Acknowledgments
-Developed by Daniel Rawdah at Manhattan University for the AI Applications Capstone (EECE 471).
+Developed by Daniel Rawdah at Manhattan University for the AI Applications class (EECE 471).
 
 - **Simulation Engine:** Gazebo Harmonic & Open Robotics `ros_gz_bridge`.
 - **SLAM:** SLAM Toolbox by Steve Macenski.
