@@ -1,0 +1,26 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# ROS 2 & Gazebo artifacts
+build/
+install/
+log/
+logs/
+*.log
+
+# Editor & OS artifacts
+.vscode/
+.idea/
+*.swp
+*.bak*
+.DS_Store
+Thumbs.db
+
+# Large weights and raw captures
+*.pt
+*.onnx
+captures/*.jpg
