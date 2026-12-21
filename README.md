@@ -1,5 +1,11 @@
 <h1 align="center">Autonomous Maze Exploration, Online 2D SLAM, and Multi-Class YOLO11n Detection in Gazebo Harmonic</h1>
 
+<p align="center">
+  <video src="https://github.com/user-attachments/assets/AI-Applications-Project.mp4" controls="controls" width="720" muted="muted" title="Autonomous Maze Exploration and Detection Demo">
+    <a href="AI-Applications-Project.mp4"><b>Watch Demonstration Video: AI-Applications-Project.mp4</b></a>
+  </video>
+</p>
+
 <table align="center">
   <tr>
     <td align="center">
@@ -59,15 +65,6 @@ The robot model utilizes a differential-drive chassis equipped with a planar 2D 
 
 ## Autonomous Navigation Pipeline
 The exploration controller operates as a deterministic finite-state machine (FSM) backed by a 5×5 topological graph:
-
-```
-[ARRIVE_AT_CELL] ──> [360° ROTATIONAL SCAN] ──> [EVALUATE_NEIGHBORS]
-        ▲                                                │
-        │                                        (unvisited exists)
-(traverse path)                                          │
-        │                                                ▼
-[BFS_PATH_PLAN] <────── (all adjacent visited) ── [ROTATE_AND_DRIVE]
-```
 
 - **Cell Discretization:** The maze is partitioned into a 5×5 grid with 1.6 m cell centers. Upon arriving at a cell center, the robot halts and checks the four cardinal directions (North, South, East, West) using LiDAR range thresholds to identify navigable passages.
 - **In-Cell Scanning:** The robot executes a full 360° in-place rotation to scan for colored spheres using the camera and YOLO11n inference node.
