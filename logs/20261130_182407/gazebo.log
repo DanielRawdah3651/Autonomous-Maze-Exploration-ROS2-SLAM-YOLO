@@ -1,0 +1,2 @@
+[gazebo] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="car"]/link[@name="base_link"]/sensor[@name="lidar"]/gz_frame_id:<data-string>:L92]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="car"]/link[@name="base_link"]/sensor[@name="lidar"]/gz_frame_id:<data-string>:L92]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].

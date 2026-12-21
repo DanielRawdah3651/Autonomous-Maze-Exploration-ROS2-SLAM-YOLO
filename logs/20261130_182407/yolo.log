@@ -1,0 +1,26 @@
+[yolo] [INFO] [1796081073.634112233] [yolo_node]: Listening on /camera | model /home/danie/gz_yolo_project/models/best_openvino_model | 416px @ 5.0 Hz
+[yolo] Loading /home/danie/gz_yolo_project/models/best_openvino_model for OpenVINO inference...
+[yolo] Using OpenVINO LATENCY mode for batch=1 inference on GPU.0...
+[yolo] Traceback (most recent call last):
+[yolo]   File "/home/danie/gz_yolo_project/nodes/yolo_node.py", line 91, in <module>
+[yolo]     main()
+[yolo]     ~~~~^^
+[yolo]   File "/home/danie/gz_yolo_project/nodes/yolo_node.py", line 86, in main
+[yolo]     rclpy.spin(node)
+[yolo]     ~~~~~~~~~~^^^^^^
+[yolo]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/__init__.py", line 324, in spin
+[yolo]     executor.spin_once()
+[yolo]     ~~~~~~~~~~~~~~~~~~^^
+[yolo]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1033, in spin_once
+[yolo]     self._spin_once_impl(timeout_sec)
+[yolo]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+[yolo]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1013, in _spin_once_impl
+[yolo]     handler, entity, node = self.wait_for_ready_callbacks(
+[yolo]                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+[yolo]         timeout_sec, None, wait_condition)
+[yolo]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[yolo]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 983, in wait_for_ready_callbacks
+[yolo]     return next(self._cb_iter)
+[yolo]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 889, in _wait_for_ready_callbacks
+[yolo]     raise ExternalShutdownException()
+[yolo] rclpy.executors.ExternalShutdownException

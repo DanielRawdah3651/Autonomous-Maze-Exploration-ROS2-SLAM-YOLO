@@ -1,0 +1,10 @@
+[rviz] [INFO] [1796081065.299796130] [rviz2]: Stereo is NOT SUPPORTED
+[rviz] [INFO] [1796081065.300087722] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[rviz] [INFO] [1796081065.492410556] [rviz2]: Stereo is NOT SUPPORTED
+[rviz] [INFO] [1796081066.678692006] [rviz2]: Trying to create a map of size 75 x 94 using 1 swatches
+[rviz] [ERROR] [1796081066.749706439] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz] rviz/glsl120/indexed_8bit_image.frag
+[rviz]  GLSL link result : 
+[rviz] active samplers with a different type refer to the same texture image unit
+[rviz] [INFO] [1796081083.357308861] [rviz]: Message Filter dropping message: frame 'lidar_link' at time 8.400 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[rviz] [INFO] [1796081116.490168790] [rclcpp]: signal_handler(signum=2)

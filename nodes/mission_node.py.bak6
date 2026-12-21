@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+import math
+import numpy as np, cv2
+import rclpy
+from rclpy.node import Node
+from rclpy.time import Time
+from rclpy.qos import qos_profile_sensor_data
+from geometry_msgs.msg import Twist
+from sensor_msgs.msg import Image, LaserScan
+from std_msgs.msg import Bool
+from std_srvs.srv import Trigger
+from tf2_ros import Buffer, TransformListener
+from vision_msgs.msg import Detection2DArray
+
+def clamp(v, lo, hi): return max(lo, min(hi, v))
+
+class Mission(Node):
+    def __init__(self):
+        super().__init__("mission_node")
+        gp = lambda n, v: self.declare_parameter(n, v).value
+        self.min_size = float(gp("min_size_px", 55.0))
+        self.spin_min = float(gp("spin_min_px", 30.0))
+        self.tol = float(gp("center_tol", 0.30))
+        self.spin_tol = float(gp("spin_center_tol", 0.45))
+        self.min_conf = float(gp("min_conf", 0.55))
+        self.img_w = float(gp("image_width", 640.0))
+        self.need = int(gp("confirm_frames", 2))
+        self.settle = float(gp("settle_s", 1.5))
+        self.spin_rate = float(gp("spin_rate", 0.4))
+        self.brake_s = float(gp("brake_s", 0.8))
+        self.red_px_min = int(gp("red_px_min", 400))
+        self.target = str(gp("target", "Red"))
+        self.odom_frame = str(gp("odom_frame", "odom"))
+        self.base_frame = str(gp("base_frame", "base_link"))
+        self.n_cells = int(gp("maze_cells", 5))
+        self.cell_s = float(gp("cell_size", 1.6))
+        self.off = float(gp("maze_offset", -4.0))
+        self.margin = float(gp("cell_margin", 0.7))
+        self.start_x = float(gp("start_x", 0.0))
+        self.start_y = float(gp("start_y", 0.0))
+        self.center_timeout = float(gp("center_timeout_s", 10.0))
+        self.done, self.ignore, self.streak = set(), {}, {}
+        self.visited = set()
+        self.img = self.scan = None
+        self.state, self.cur, self.t0 = "EXPLORE", None, 0.0
+        self.cool_until = self.spin_done = 0.0
+        self.from_spin = False
+        self.target_c = (0.0, 0.0)
+        self.pause = self.create_publisher(Bool, "/explore_pause", 10)
+        self.cmd = self.create_publisher(Twist, "/cmd_vel", 10)
+        self.cli = self.create_client(Trigger, "/capture")
+        self.create_subscription(Detection2DArray, "/yolo/detections", self.on_det, 10)
+        self.create_subscription(LaserScan, "/scan", lambda m: setattr(self, "scan", m), qos_profile_sensor_data)
+        self.create_subscription(Image, "/camera", lambda m: setattr(self, "img", m), qos_profile_sensor_data)
+        self.tfbuf = Buffer()
+        self.tfl = TransformListener(self.tfbuf, self)
+        self.create_timer(0.1, self.tick)
+        self.get_logger().info(f"Mission ready. Target: {self.target}")
+
+    def now(self): return self.get_clock().now().nanoseconds / 1e9
+
+    def drive(self, v, w):
+        c = Twist(); c.linear.x, c.angular.z = float(v), float(w); self.cmd.publish(c)
+
+    def stop(self): self.cmd.publish(Twist())
+
+    def pose(self):
+        try:
+            tf = self.tfbuf.lookup_transform(self.odom_frame, self.base_frame, Time())
+        except Exception as e:
+            self.get_logger().warn(f"no odom pose yet: {e}", throttle_duration_sec=5.0)
+            return None
+        q = tf.transform.rotation
+        yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+        return (tf.transform.translation.x + self.start_x, tf.transform.translation.y + self.start_y, yaw)
+
+    def cell_of(self, x, y):
+        i = int(math.floor((x - self.off) / self.cell_s))
+        j = int(math.floor((y - self.off) / self.cell_s))
+        return (i, j) if 0 <= i < self.n_cells and 0 <= j < self.n_cells else None
+
+    def center_of(self, c):
+        return (self.off + (c[0] + 0.5) * self.cell_s, self.off + (c[1] + 0.5) * self.cell_s)
+
+    def front(self):
+        m, best = self.scan, 9.9
+        if m is None: return best
+        for i, r in enumerate(m.ranges):
+            a = m.angle_min + i * m.angle_increment
+            a = (a + math.pi) % (2 * math.pi) - math.pi
+            if abs(a) < 0.26 and math.isfinite(r) and r >= m.range_min:
+                best = min(best, r)
+        return best
+
+    def red_pixels(self):
+        m = self.img
+        if m is None: return None
+        ch = 3 if m.encoding in ("rgb8", "bgr8") else 4
+        a = np.frombuffer(m.data, np.uint8).reshape(m.height, m.step // ch, ch)[:, :m.width, :3]
+        rgb = a if m.encoding in ("rgb8", "rgba8") else a[:, :, ::-1]
+        hsv = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2HSV)
+        h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+        return int((((h <= 8) | (h >= 172)) & (s >= 190) & (v >= 50)).sum())
+
+    def on_det(self, msg):
+        if self.state not in ("EXPLORE", "SPIN"): return
+        t, spin = self.now(), self.state == "SPIN"
+        min_px, tol, need = (self.spin_min, self.spin_tol, 1) if spin else (self.min_size, self.tol, self.need)
+        seen = set()
+        for d in msg.detections:
+            if not d.results: continue
+            h = d.results[0].hypothesis
+            try: cx = d.bbox.center.position.x
+            except AttributeError: cx = d.bbox.center.x
+            if h.class_id in self.done or self.ignore.get(h.class_id, 0) > t: continue
+            if h.score < self.min_conf or d.bbox.size_x < min_px: continue
+            if abs(cx / self.img_w - 0.5) > tol: continue
+            seen.add(h.class_id)
+        self.streak = {n: self.streak.get(n, 0) + 1 for n in seen}
+        for n, c in self.streak.items():
+            if c >= need:
+                self.from_spin, self.spin_done = spin, (t - self.t0 if spin else 0.0)
+                self.cur, self.state, self.t0 = n, "SETTLE", t
+                self.streak.clear(); self.stop()
+                self.get_logger().info(f"Ball {n} seen{' during scan' if spin else ''}: stopping")
+                return
+
+    def resume(self):
+        t = self.now()
+        if self.from_spin:
+            self.state, self.t0 = "SPIN", t - self.spin_done
+        else:
+            self.state, self.cool_until = "EXPLORE", t + 2.0
+        self.from_spin = False
+
+    def tick(self):
+        t, s = self.now(), self.state
+        self.pause.publish(Bool(data=s != "EXPLORE"))
+        q = self.pose()
+        if q:
+            self.get_logger().info(f"DBG {s} x={q[0]:.2f} y={q[1]:.2f} cell={self.cell_of(q[0], q[1])} visited={len(self.visited)}", throttle_duration_sec=1.0)
+        if s == "EXPLORE":
+            p = self.pose()
+            c = self.cell_of(p[0], p[1]) if p else None
+            if c and c not in self.visited and t >= self.cool_until:
+                cx, cy = self.center_of(c)
+                if abs(p[0] - cx) <= self.margin and abs(p[1] - cy) <= self.margin:
+                    self.visited.add(c)
+                    self.target_c, self.state, self.t0 = (cx, cy), "CENTER", t
+                    self.streak.clear()
+                    self.get_logger().info(f"New area {c}: going to its center ({len(self.visited)} cells)")
+        elif s == "CENTER":
+            p = self.pose()
+            if p is None or t - self.t0 > self.center_timeout:
+                self.stop(); self.state, self.t0 = "BRAKE", t; return
+            dx, dy = self.target_c[0] - p[0], self.target_c[1] - p[1]
+            if math.hypot(dx, dy) < 0.12 or self.front() < 0.3:
+                self.stop(); self.state, self.t0 = "BRAKE", t; return
+            d = math.atan2(dy, dx) - p[2]
+            err = math.atan2(math.sin(d), math.cos(d))
+            self.drive(0.15 if abs(err) < 0.35 else 0.0, clamp(1.5 * err, -0.8, 0.8))
+        elif s == "BRAKE":
+            self.stop()
+            if t - self.t0 >= self.brake_s:
+                self.state, self.t0 = "SPIN", t
+                self.get_logger().info("360 scan")
+        elif s == "SPIN":
+            if t - self.t0 >= 2 * math.pi / self.spin_rate:
+                self.stop(); self.state, self.cool_until = "EXPLORE", t + 0.5
+            else:
+                self.drive(0.0, self.spin_rate)
+        elif s == "SETTLE":
+            self.stop()
+            if t - self.t0 >= self.settle: self.settled()
+        else:
+            self.stop()
+
+    def settled(self):
+        if self.cur == self.target:
+            n = self.red_pixels()
+            if n is not None and n < self.red_px_min:
+                self.get_logger().warn(f"Rejected {self.cur}: only {n} red pixels in view")
+                self.ignore[self.cur] = self.now() + 30.0
+                self.resume(); return
+        if not self.cli.service_is_ready():
+            self.get_logger().warn("/capture not ready", throttle_duration_sec=3.0); return
+        self.state = "CAPTURING"
+        self.cli.call_async(Trigger.Request()).add_done_callback(self.on_cap)
+
+    def on_cap(self, fut):
+        self.get_logger().info(f"Photo of {self.cur}: {fut.result().message}")
+        self.done.add(self.cur)
+        if self.cur == self.target:
+            self.state = "FINISHED"
+            self.get_logger().info(f"*** {self.target} BALL FOUND. Car stopped. ***")
+        else:
+            self.resume()
+
+def main():
+    rclpy.init(); n = Mission()
+    try: rclpy.spin(n)
+    finally: n.destroy_node(); rclpy.shutdown()
+if __name__ == "__main__": main()

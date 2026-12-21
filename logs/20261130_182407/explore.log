@@ -1,0 +1,35 @@
+[explore] [INFO] [1796081081.370455468] [auto_explore]: Auto explore started, speed_scale=1.0
+[explore] Traceback (most recent call last):
+[explore]   File "/home/danie/gz_yolo_project/nodes/auto_explore.py", line 64, in main
+[explore]     try: rclpy.spin(n)
+[explore]          ~~~~~~~~~~^^^
+[explore]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/__init__.py", line 324, in spin
+[explore]     executor.spin_once()
+[explore]     ~~~~~~~~~~~~~~~~~~^^
+[explore]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1033, in spin_once
+[explore]     self._spin_once_impl(timeout_sec)
+[explore]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+[explore]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1013, in _spin_once_impl
+[explore]     handler, entity, node = self.wait_for_ready_callbacks(
+[explore]                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+[explore]         timeout_sec, None, wait_condition)
+[explore]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[explore]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 983, in wait_for_ready_callbacks
+[explore]     return next(self._cb_iter)
+[explore]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 889, in _wait_for_ready_callbacks
+[explore]     raise ExternalShutdownException()
+[explore] rclpy.executors.ExternalShutdownException
+[explore] 
+[explore] During handling of the above exception, another exception occurred:
+[explore] 
+[explore] Traceback (most recent call last):
+[explore]   File "/home/danie/gz_yolo_project/nodes/auto_explore.py", line 67, in <module>
+[explore]     if __name__ == "__main__": main()
+[explore]                                ~~~~^^
+[explore]   File "/home/danie/gz_yolo_project/nodes/auto_explore.py", line 66, in main
+[explore]     n.pub.publish(Twist()); n.destroy_node(); rclpy.shutdown()
+[explore]     ~~~~~~~~~~~~~^^^^^^^^^
+[explore]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/publisher.py", line 67, in publish
+[explore]     self.__publisher.publish(msg)
+[explore]     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+[explore] rclpy._rclpy_pybind11.RCLError: Failed to publish: publisher's context is invalid, at ./src/rcl/publisher.c:427

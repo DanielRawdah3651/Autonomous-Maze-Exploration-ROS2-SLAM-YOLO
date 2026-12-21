@@ -1,0 +1,25 @@
+[capture] [INFO] [1796081069.971138493] [capture_node]: Ready. Saving to /home/danie/gz_yolo_project/captures
+[capture] [INFO] [1796081098.360733828] [capture_node]: /home/danie/gz_yolo_project/captures/20261130_182458_raw.jpg, /home/danie/gz_yolo_project/captures/20261130_182458_yolo.jpg
+[capture] Traceback (most recent call last):
+[capture]   File "/home/danie/gz_yolo_project/nodes/capture_node.py", line 43, in <module>
+[capture]     if __name__ == "__main__": main()
+[capture]                                ~~~~^^
+[capture]   File "/home/danie/gz_yolo_project/nodes/capture_node.py", line 41, in main
+[capture]     try: rclpy.spin(n)
+[capture]          ~~~~~~~~~~^^^
+[capture]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/__init__.py", line 324, in spin
+[capture]     executor.spin_once()
+[capture]     ~~~~~~~~~~~~~~~~~~^^
+[capture]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1033, in spin_once
+[capture]     self._spin_once_impl(timeout_sec)
+[capture]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+[capture]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1013, in _spin_once_impl
+[capture]     handler, entity, node = self.wait_for_ready_callbacks(
+[capture]                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+[capture]         timeout_sec, None, wait_condition)
+[capture]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[capture]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 983, in wait_for_ready_callbacks
+[capture]     return next(self._cb_iter)
+[capture]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 889, in _wait_for_ready_callbacks
+[capture]     raise ExternalShutdownException()
+[capture] rclpy.executors.ExternalShutdownException

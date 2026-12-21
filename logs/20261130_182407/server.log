@@ -1,0 +1,4 @@
+[server] [1;33mWarning [Utils.cc:132][0m [/sdf/world[@name="slam_world"]/model[@name="car"]/link[@name="base_link"]/sensor[@name="lidar"]/gz_frame_id:/home/danie/gz_yolo_project/worlds/maze_balls.sdf:L93]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[server] [1;33mWarning [Utils.cc:132][0m [/sdf/world[@name="slam_world"]/model[@name="car"]/link[@name="base_link"]/sensor[@name="lidar"]/gz_frame_id:/home/danie/gz_yolo_project/worlds/maze_balls.sdf:L93]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[server] libEGL warning: Not allowed to force software rendering when API explicitly selects a hardware device.
+[server] libEGL warning: Not allowed to force software rendering when API explicitly selects a hardware device.
