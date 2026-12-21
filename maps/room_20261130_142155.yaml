@@ -1,7 +1,0 @@
-image: room_20261130_142155.pgm
-mode: trinary
-resolution: 0.050
-origin: [-3.838, -3.349, 0]
-negate: 0
-occupied_thresh: 0.65
-free_thresh: 0.196
