@@ -1,3 +1,5 @@
+
+
 <h1 align="center">Autonomous Maze Exploration, Online 2D SLAM, and Multi-Class YOLO11n Detection in Gazebo Harmonic</h1>
 
 <p align="center">
