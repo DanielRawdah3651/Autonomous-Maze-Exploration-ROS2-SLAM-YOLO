@@ -1,7 +1,0 @@
-[tf] [INFO] [1796081055.416186969] [static_transform_publisher_U1G4WiWXKr8l80xy]: Spinning until stopped - publishing transform
-[tf] translation: ('0.000000', '0.000000', '0.120000')
-[tf] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
-[tf] from 'base_link' to 'lidar_link'
-[tf] [ros2run]: Received signal:  Interrupt
-[tf] [INFO] [1796081116.479618265] [rclcpp]: signal_handler(signum=2)
-[tf] [INFO] [1796081116.505201001] [rclcpp]: signal_handler(signum=2)

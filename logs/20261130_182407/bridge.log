@@ -1,8 +1,0 @@
-[bridge] [INFO] [1796081055.432370549] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
-[bridge] [INFO] [1796081055.437811493] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/scan (gz.msgs.LaserScan) -> /scan (sensor_msgs/msg/LaserScan)] (Lazy 0)
-[bridge] [INFO] [1796081055.449757661] [ros_gz_bridge]: Creating ROS->GZ Bridge: [/cmd_vel (geometry_msgs/msg/Twist) -> /cmd_vel (gz.msgs.Twist)] (Lazy 0)
-[bridge] [INFO] [1796081055.454943812] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/camera (gz.msgs.Image) -> /camera (sensor_msgs/msg/Image)] (Lazy 0)
-[bridge] [INFO] [1796081055.458892959] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/car/tf (gz.msgs.Pose_V) -> /model/car/tf (tf2_msgs/msg/TFMessage)] (Lazy 0)
-[bridge] [INFO] [1796081081.555987195] [ros_gz_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
-[bridge] [ros2run]: Received signal:  Interrupt
-[bridge] [INFO] [1796081116.480376790] [rclcpp]: signal_handler(signum=2)
