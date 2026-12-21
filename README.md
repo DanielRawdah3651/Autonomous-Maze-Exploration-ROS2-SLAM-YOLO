@@ -1,10 +1,8 @@
-
-
 <h1 align="center">Autonomous Maze Exploration, Online 2D SLAM, and Multi-Class YOLO11n Detection in Gazebo Harmonic</h1>
 
 <p align="center">
-  <video src="https://github.com/user-attachments/assets/AI-Applications-Project.mp4" controls="controls" width="720" muted="muted" title="Autonomous Maze Exploration and Detection Demo">
-    <a href="AI-Applications-Project.mp4"><b>Watch Demonstration Video: AI-Applications-Project.mp4</b></a>
+  <video src="videos/demo.mp4" controls="controls" width="720" muted="muted" title="Autonomous Maze Exploration and Detection Demo">
+    <a href="videos/demo.mp4"><b>Watch Demonstration Video: videos/demo.mp4</b></a>
   </video>
 </p>
 
