@@ -1,20 +1,19 @@
 <h1 align="center">Autonomous Maze Exploration, Online 2D SLAM, and Multi-Class YOLO11n Detection in Gazebo Harmonic</h1>
 
 <p align="center">
-  <video src="videos/demo.mp4" controls="controls" width="720" muted="muted" title="Autonomous Maze Exploration and Detection Demo">
-    <a href="videos/demo.mp4"><b>Watch Demonstration Video: videos/demo.mp4</b></a>
-  </video>
+  <img width="720" alt="Autonomous Exploration and Online SLAM Mapping Demo" src="autonomous_maze_portfolio_assets/images/demo_mapping_progress.gif" /><br />
+  <sub><b>Fig. 1.</b> Autonomous exploration sequence in Gazebo Harmonic: differential-drive robot executing 5×5 topological BFS exploration while SLAM Toolbox generates the 2D occupancy grid in real time.</sub>
 </p>
 
 <table align="center">
   <tr>
     <td align="center">
-      <img width="400" alt="Gazebo Maze Environment" src="autonomous_maze_portfolio_assets/images/fig1_gazebo_maze_environment.png" /><br />
-      <sub><b>Fig. 1.</b> Differential-drive robot navigating the 5×5 grid maze in Gazebo Harmonic with colored target spheres.</sub>
+      <img width="380" alt="Gazebo Maze Environment" src="autonomous_maze_portfolio_assets/images/fig1_gazebo_maze_environment.png" /><br />
+      <sub><b>Fig. 2.</b> Gazebo Harmonic corridor maze showing target colored spheres.</sub>
     </td>
     <td align="center">
-      <img width="400" alt="SLAM Generated Occupancy Grid Map" src="autonomous_maze_portfolio_assets/images/fig3_slam_occupancy_grid_map.png" /><br />
-      <sub><b>Fig. 2.</b> 2D occupancy grid generated online via SLAM Toolbox during autonomous exploration.</sub>
+      <img width="380" alt="SLAM Generated Occupancy Grid Map" src="autonomous_maze_portfolio_assets/images/fig3_slam_occupancy_grid_map.png" /><br />
+      <sub><b>Fig. 3.</b> Final 2D occupancy grid generated online via SLAM Toolbox.</sub>
     </td>
   </tr>
 </table>
@@ -84,11 +83,11 @@ The detection system classifies spheres across six color categories: **orange, p
   <tr>
     <td align="center">
       <img width="380" alt="Raw Camera View of Red Ball" src="autonomous_maze_portfolio_assets/images/fig2a_raw_camera_red_ball.png" /><br />
-      <sub><b>Fig. 3.</b> Raw onboard camera view of target red sphere.</sub>
+      <sub><b>Fig. 4.</b> Raw onboard camera view of target red sphere.</sub>
     </td>
     <td align="center">
       <img width="380" alt="YOLO11n Real-time Bounding Box Detection" src="autonomous_maze_portfolio_assets/images/fig2b_yolo_detected_red_ball.png" /><br />
-      <sub><b>Fig. 4.</b> Real-time YOLO11n detection (confidence: 0.79).</sub>
+      <sub><b>Fig. 5.</b> Real-time YOLO11n detection (confidence: 0.79).</sub>
     </td>
   </tr>
 </table>
@@ -102,11 +101,11 @@ Training and validation loss steadily converged across 100 epochs, reaching a fi
   <tr>
     <td align="center">
       <img width="440" alt="YOLO11n Training Curves" src="autonomous_maze_portfolio_assets/images/fig4_yolo11n_training_curves.png" /><br />
-      <sub><b>Fig. 5.</b> Training and validation metrics over 100 epochs.</sub>
+      <sub><b>Fig. 6.</b> Training and validation metrics over 100 epochs.</sub>
     </td>
     <td align="center">
       <img width="360" alt="Normalized Confusion Matrix" src="autonomous_maze_portfolio_assets/images/fig5_confusion_matrix.png" /><br />
-      <sub><b>Fig. 6.</b> Normalized multi-class confusion matrix.</sub>
+      <sub><b>Fig. 7.</b> Normalized multi-class confusion matrix.</sub>
     </td>
   </tr>
 </table>
