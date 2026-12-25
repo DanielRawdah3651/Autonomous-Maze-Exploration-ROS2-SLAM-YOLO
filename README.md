@@ -21,22 +21,22 @@
 ---
 
 ## Overview
-This repository contains the simulation environment, deterministic search state machine, and perception pipeline for an autonomous differential-drive robot navigating an unknown 5×5 corridor maze in **Gazebo Harmonic (ROS 2 Humble)**. The robot simultaneously generates a 2D occupancy grid using **SLAM Toolbox** and detects, photographs, and classifies multi-colored target spheres using a custom-trained **YOLO11n** model.
+This repository contains the simulation environment, deterministic search state machine, and perception pipeline for an autonomous differential-drive robot navigating a 5×5 corridor maze in **Gazebo Harmonic (ROS 2 Humble)**. The grid size and cell spacing are known to the robot, but which corridors connect is unknown and must be discovered. The robot simultaneously generates a 2D occupancy grid using **SLAM Toolbox** and detects, photographs, and classifies multi-colored target spheres using a custom-trained **YOLO11n** model.
 
 Autonomous search-and-rescue tasks require mobile robots to coordinate spatial mapping, dead-end recovery, and visual target identification without human intervention. Rather than relying on naive wall-following heuristics that become trapped in cyclic corridors, this system models the maze as a 5×5 topological grid (1.6 m cells). The robot stops at cell centers, executes 360° rotational perception scans, and uses **Breadth-First Search (BFS)** to autonomously backtrack and path-plan toward the nearest unvisited corridor. The mission automatically terminates when the primary target—a red sphere—is positively identified and verified.
 
 ## Key Results
-The complete exploration and perception pipeline was evaluated in a simulated 5×5 corridor maze with target spheres placed throughout dead ends and corridor intersections.
+The YOLO11n metrics below are detector validation results. End-to-end exploration metrics (mission success rate, time to target, exploration coverage) were not measured.
 
 | Metric | Result |
 |---|---|
 | Maze Exploration Strategy | **5×5 Topological Grid (1.6 m cell resolution)** |
 | Path Planning & Backtracking | **Breadth-First Search (BFS)** |
-| YOLO11n mAP@0.50 (overall) | **0.88** |
-| YOLO11n mAP@0.50:0.95 (overall) | **0.77** |
-| YOLO11n Overall Precision | **0.89** |
-| YOLO11n Overall Recall | **0.85** |
-| Red Ball Classification Accuracy | **0.98** (0.99 for Purple, 0.96 for White) |
+| YOLO11n mAP@0.50 (overall, validation) | **0.88** |
+| YOLO11n mAP@0.50:0.95 (overall, validation) | **0.77** |
+| YOLO11n Overall Precision (validation) | **0.89** |
+| YOLO11n Overall Recall (validation) | **0.85** |
+| Per-class recall, red (normalized confusion matrix) | **0.98** (0.99 for Purple, 0.96 for White) |
 | Mission Target Trigger | Verified red sphere detection with HSV confirmation |
 
 ## Contents
@@ -95,7 +95,7 @@ The detection system classifies spheres across six color categories: **orange, p
 ## Results and Evaluation
 
 ### Training Curves and Confusion Matrix
-Training and validation loss steadily converged across 100 epochs, reaching a final precision of 0.89 and recall of 0.85.
+Training and validation loss steadily converged across 100 epochs, reaching a final validation precision of 0.89 and recall of 0.85.
 
 <table align="center">
   <tr>
@@ -111,15 +111,16 @@ Training and validation loss steadily converged across 100 epochs, reaching a fi
 </table>
 
 ### Per-Class Detection Performance
+The diagonal of a row-normalized confusion matrix gives each class's recall: the fraction of true instances of that class that the model labeled correctly.
 
-| Class | Accuracy / Normalized Diagonal | Observed Behavior |
+| Class | Per-Class Recall (Normalized Diagonal) | Observed Behavior |
 |---|---|---|
 | **Purple** | **0.99** | High chromatic contrast; near-zero false alarms |
 | **Red** | **0.98** | Primary mission target; highly distinct in corridor lighting |
 | **White** | **0.96** | Clean separation against neutral background walls |
 | **Orange** | **0.79** | Minor confusion with warm ambient illumination |
 | **Pink** | **0.77** | Moderate chromatic overlap with red under shadows |
-| **Yellow** | **0.64** | Lowest accuracy; 34% misclassified as orange under point lighting |
+| **Yellow** | **0.64** | Lowest recall; 34% misclassified as orange under point lighting |
 
 ## Design Notes
 - **Topological Navigation over Dense Metric Nav2:** For orthogonal corridor mazes, maintaining a 5×5 topological matrix is computationally lighter and less prone to corridor inflation blockage than complex 2D costmaps.
@@ -128,11 +129,13 @@ Training and validation loss steadily converged across 100 epochs, reaching a fi
 ## Limitations and Future Work
 **Current limitations**
 - The exploration algorithm assumes a known 5×5 orthogonal grid layout with uniform 1.6 m cell spacing; it does not generalize directly to irregular or non-orthogonal spaces.
+- No end-to-end system metrics (mission success rate, time to target, exploration coverage) have been measured; the reported numbers evaluate the detector only.
 - Yellow and orange spheres exhibit mutual classification confusion under simulated point lighting.
 - Loop closure was disabled in SLAM Toolbox for this maze due to corridor scan-matching distortion in long featureless corridors.
 
 **Planned work**
 - Transition from static grid BFS to dynamic **frontier exploration** (`nav2_frontier_exploration`) to handle arbitrary maze geometries.
+- Measure end-to-end performance over repeated runs (success rate, time to target, coverage).
 - Project 2D bounding boxes into the LiDAR point cloud for 3D coordinate estimation and automatic map annotation.
 - Expand training dataset diversity with varying illuminance levels to resolve yellow-orange confusion.
 
